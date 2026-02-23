@@ -1,0 +1,734 @@
+classes = (
+    'background',
+    'building',
+    'road',
+    'parking',
+    'tree',
+    'forest',
+    'cultivated land',
+    'grass',
+    'water',
+    'barren',
+    'others',
+)
+crop_size = (
+    384,
+    384,
+)
+data_root = '/home/ek2025/Projects/LandCover/trainingdata/LC_set1'
+dataset_type = 'BaseSegDataset'
+default_hooks = dict(
+    checkpoint=dict(
+        by_epoch=False,
+        interval=5000,
+        save_best='val/mIoU',
+        type='CheckpointHook'),
+    logger=dict(interval=50, log_metric_by_epoch=False, type='LoggerHook'),
+    param_scheduler=dict(type='ParamSchedulerHook'),
+    sampler_seed=dict(type='DistSamplerSeedHook'),
+    timer=dict(type='IterTimerHook'),
+    visualization=dict(type='SegVisualizationHook'))
+default_scope = 'mmseg'
+env_cfg = dict(
+    cudnn_benchmark=True,
+    dist_cfg=dict(backend='nccl'),
+    mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0))
+launcher = 'pytorch'
+load_from = None
+log_level = 'INFO'
+log_processor = dict(by_epoch=False, type='LogProcessor')
+model = dict(
+    backbone=dict(
+        attn_drop_rate=0.0,
+        depths=[
+            2,
+            2,
+            18,
+            2,
+        ],
+        drop_path_rate=0.3,
+        drop_rate=0.0,
+        embed_dims=192,
+        frozen_stages=-1,
+        init_cfg=dict(
+            checkpoint=
+            '/home/ek2025/Projects/LandCover/mask2former/mask2former_swin-l-in22k-384x384-pre_8xb2-90k_cityscapes-512x1024_20221202_141901-28ad20f1.pth',
+            type='Pretrained'),
+        mlp_ratio=4,
+        num_heads=[
+            6,
+            12,
+            24,
+            48,
+        ],
+        out_indices=(
+            0,
+            1,
+            2,
+            3,
+        ),
+        patch_norm=True,
+        pretrain_img_size=384,
+        qk_scale=None,
+        qkv_bias=True,
+        type='SwinTransformer',
+        window_size=12,
+        with_cp=False),
+    data_preprocessor=dict(
+        bgr_to_rgb=True,
+        mean=[
+            123.675,
+            116.28,
+            103.53,
+        ],
+        pad_val=0,
+        seg_pad_val=255,
+        size=(
+            384,
+            384,
+        ),
+        std=[
+            58.395,
+            57.12,
+            57.375,
+        ],
+        test_cfg=dict(size_divisor=32),
+        type='SegDataPreProcessor'),
+    decode_head=dict(
+        align_corners=False,
+        feat_channels=256,
+        in_channels=[
+            192,
+            384,
+            768,
+            1536,
+        ],
+        loss_cls=dict(
+            class_weight=[
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                0.1,
+            ],
+            loss_weight=2.0,
+            reduction='mean',
+            type='mmdet.CrossEntropyLoss',
+            use_sigmoid=False),
+        loss_dice=dict(
+            activate=True,
+            eps=1.0,
+            loss_weight=5.0,
+            naive_dice=True,
+            reduction='mean',
+            type='mmdet.DiceLoss',
+            use_sigmoid=True),
+        loss_mask=dict(
+            loss_weight=5.0,
+            reduction='mean',
+            type='mmdet.CrossEntropyLoss',
+            use_sigmoid=True),
+        num_classes=11,
+        num_queries=100,
+        num_transformer_feat_level=3,
+        out_channels=256,
+        pixel_decoder=dict(
+            act_cfg=dict(type='ReLU'),
+            encoder=dict(
+                layer_cfg=dict(
+                    ffn_cfg=dict(
+                        act_cfg=dict(inplace=True, type='ReLU'),
+                        embed_dims=256,
+                        feedforward_channels=1024,
+                        ffn_drop=0.0,
+                        num_fcs=2),
+                    self_attn_cfg=dict(
+                        batch_first=True,
+                        embed_dims=256,
+                        init_cfg=None,
+                        num_heads=8,
+                        num_levels=3,
+                        num_points=4)),
+                num_layers=6),
+            norm_cfg=dict(num_groups=32, type='GN'),
+            num_outs=3,
+            positional_encoding=dict(normalize=True, num_feats=128),
+            type='mmdet.MSDeformAttnPixelDecoder'),
+        positional_encoding=dict(normalize=True, num_feats=128),
+        strides=[
+            4,
+            8,
+            16,
+            32,
+        ],
+        train_cfg=dict(
+            assigner=dict(
+                match_costs=[
+                    dict(type='mmdet.ClassificationCost', weight=2.0),
+                    dict(
+                        type='mmdet.CrossEntropyLossCost',
+                        use_sigmoid=True,
+                        weight=5.0),
+                    dict(
+                        eps=1.0,
+                        pred_act=True,
+                        type='mmdet.DiceCost',
+                        weight=5.0),
+                ],
+                type='mmdet.HungarianAssigner'),
+            importance_sample_ratio=0.75,
+            num_points=12544,
+            oversample_ratio=3.0,
+            sampler=dict(type='mmdet.MaskPseudoSampler')),
+        transformer_decoder=dict(
+            layer_cfg=dict(
+                cross_attn_cfg=dict(
+                    batch_first=True, dropout=0.0, embed_dims=256,
+                    num_heads=8),
+                ffn_cfg=dict(
+                    act_cfg=dict(inplace=True, type='ReLU'),
+                    embed_dims=256,
+                    feedforward_channels=2048,
+                    ffn_drop=0.0,
+                    num_fcs=2),
+                self_attn_cfg=dict(
+                    batch_first=True, dropout=0.0, embed_dims=256,
+                    num_heads=8)),
+            num_layers=9,
+            return_intermediate=True),
+        type='Mask2FormerHead'),
+    test_cfg=dict(mode='whole'),
+    train_cfg=dict(),
+    type='EncoderDecoder')
+num_classes = 11
+optim_wrapper = dict(
+    clip_grad=dict(max_norm=0.01, norm_type=2),
+    optimizer=dict(
+        betas=(
+            0.9,
+            0.999,
+        ), lr=0.0001, type='AdamW', weight_decay=0.05),
+    type='OptimWrapper')
+palette = [
+    [
+        0,
+        0,
+        0,
+    ],
+    [
+        255,
+        0,
+        0,
+    ],
+    [
+        133,
+        133,
+        133,
+    ],
+    [
+        255,
+        0,
+        192,
+    ],
+    [
+        0,
+        180,
+        0,
+    ],
+    [
+        34,
+        139,
+        34,
+    ],
+    [
+        255,
+        193,
+        37,
+    ],
+    [
+        128,
+        236,
+        104,
+    ],
+    [
+        0,
+        0,
+        255,
+    ],
+    [
+        128,
+        0,
+        0,
+    ],
+    [
+        255,
+        255,
+        255,
+    ],
+]
+param_scheduler = [
+    dict(
+        begin=0,
+        by_epoch=False,
+        end=90000,
+        eta_min=0.0,
+        power=0.9,
+        type='PolyLR'),
+]
+rare_list = '/home/ek2025/Projects/LandCover/trainingdata/LC_set1rare_class3.txt'
+resume = True
+test_cfg = dict(type='TestLoop')
+test_dataloader = dict(
+    batch_size=4,
+    dataset=dict(
+        data_prefix=dict(img_path='img_dir/val', seg_map_path='ann_dir/val'),
+        data_root='/home/ek2025/Projects/LandCover/trainingdata/LC_set1',
+        img_suffix='.png',
+        metainfo=dict(
+            classes=(
+                'background',
+                'building',
+                'road',
+                'parking',
+                'tree',
+                'forest',
+                'cultivated land',
+                'grass',
+                'water',
+                'barren',
+                'others',
+            ),
+            palette=[
+                [
+                    0,
+                    0,
+                    0,
+                ],
+                [
+                    255,
+                    0,
+                    0,
+                ],
+                [
+                    133,
+                    133,
+                    133,
+                ],
+                [
+                    255,
+                    0,
+                    192,
+                ],
+                [
+                    0,
+                    180,
+                    0,
+                ],
+                [
+                    34,
+                    139,
+                    34,
+                ],
+                [
+                    255,
+                    193,
+                    37,
+                ],
+                [
+                    128,
+                    236,
+                    104,
+                ],
+                [
+                    0,
+                    0,
+                    255,
+                ],
+                [
+                    128,
+                    0,
+                    0,
+                ],
+                [
+                    255,
+                    255,
+                    255,
+                ],
+            ]),
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(keep_ratio=False, scale=(
+                384,
+                384,
+            ), type='Resize'),
+            dict(type='LoadAnnotations'),
+            dict(type='PackSegInputs'),
+        ],
+        seg_map_suffix='.png',
+        type='BaseSegDataset'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+test_evaluator = dict(
+    classwise=True,
+    iou_metrics=[
+        'mIoU',
+        'mDice',
+    ],
+    prefix='val',
+    type='IoUMetric')
+test_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(keep_ratio=False, scale=(
+        384,
+        384,
+    ), type='Resize'),
+    dict(type='LoadAnnotations'),
+    dict(type='PackSegInputs'),
+]
+train_cfg = dict(max_iters=90000, type='IterBasedTrainLoop', val_interval=5000)
+train_dataloader = dict(
+    batch_size=4,
+    dataset=dict(
+        datasets=[
+            dict(
+                dataset=dict(
+                    ann_file='rare_class3.txt',
+                    data_prefix=dict(
+                        img_path='img_dir/train',
+                        seg_map_path='ann_dir/train'),
+                    data_root=
+                    '/home/ek2025/Projects/LandCover/trainingdata/LC_set1',
+                    img_suffix='.png',
+                    metainfo=dict(
+                        classes=(
+                            'background',
+                            'building',
+                            'road',
+                            'parking',
+                            'tree',
+                            'forest',
+                            'cultivated land',
+                            'grass',
+                            'water',
+                            'barren',
+                            'others',
+                        ),
+                        palette=[
+                            [
+                                0,
+                                0,
+                                0,
+                            ],
+                            [
+                                255,
+                                0,
+                                0,
+                            ],
+                            [
+                                133,
+                                133,
+                                133,
+                            ],
+                            [
+                                255,
+                                0,
+                                192,
+                            ],
+                            [
+                                0,
+                                180,
+                                0,
+                            ],
+                            [
+                                34,
+                                139,
+                                34,
+                            ],
+                            [
+                                255,
+                                193,
+                                37,
+                            ],
+                            [
+                                128,
+                                236,
+                                104,
+                            ],
+                            [
+                                0,
+                                0,
+                                255,
+                            ],
+                            [
+                                128,
+                                0,
+                                0,
+                            ],
+                            [
+                                255,
+                                255,
+                                255,
+                            ],
+                        ]),
+                    pipeline=[
+                        dict(type='LoadImageFromFile'),
+                        dict(type='LoadAnnotations'),
+                        dict(
+                            keep_ratio=False,
+                            scale=(
+                                384,
+                                384,
+                            ),
+                            type='Resize'),
+                        dict(
+                            cat_max_ratio=0.75,
+                            crop_size=(
+                                384,
+                                384,
+                            ),
+                            type='RandomCrop'),
+                        dict(prob=0.5, type='RandomFlip'),
+                        dict(type='PhotoMetricDistortion'),
+                        dict(type='PackSegInputs'),
+                    ],
+                    seg_map_suffix='.png',
+                    type='BaseSegDataset'),
+                times=5,
+                type='RepeatDataset'),
+            dict(
+                data_prefix=dict(
+                    img_path='img_dir/train', seg_map_path='ann_dir/train'),
+                data_root=
+                '/home/ek2025/Projects/LandCover/trainingdata/LC_set1',
+                img_suffix='.png',
+                metainfo=dict(
+                    classes=(
+                        'background',
+                        'building',
+                        'road',
+                        'parking',
+                        'tree',
+                        'forest',
+                        'cultivated land',
+                        'grass',
+                        'water',
+                        'barren',
+                        'others',
+                    ),
+                    palette=[
+                        [
+                            0,
+                            0,
+                            0,
+                        ],
+                        [
+                            255,
+                            0,
+                            0,
+                        ],
+                        [
+                            133,
+                            133,
+                            133,
+                        ],
+                        [
+                            255,
+                            0,
+                            192,
+                        ],
+                        [
+                            0,
+                            180,
+                            0,
+                        ],
+                        [
+                            34,
+                            139,
+                            34,
+                        ],
+                        [
+                            255,
+                            193,
+                            37,
+                        ],
+                        [
+                            128,
+                            236,
+                            104,
+                        ],
+                        [
+                            0,
+                            0,
+                            255,
+                        ],
+                        [
+                            128,
+                            0,
+                            0,
+                        ],
+                        [
+                            255,
+                            255,
+                            255,
+                        ],
+                    ]),
+                pipeline=[
+                    dict(type='LoadImageFromFile'),
+                    dict(type='LoadAnnotations'),
+                    dict(keep_ratio=False, scale=(
+                        384,
+                        384,
+                    ), type='Resize'),
+                    dict(
+                        cat_max_ratio=0.75,
+                        crop_size=(
+                            384,
+                            384,
+                        ),
+                        type='RandomCrop'),
+                    dict(prob=0.5, type='RandomFlip'),
+                    dict(type='PhotoMetricDistortion'),
+                    dict(type='PackSegInputs'),
+                ],
+                seg_map_suffix='.png',
+                type='BaseSegDataset'),
+        ],
+        type='ConcatDataset'),
+    num_workers=2,
+    persistent_workers=True,
+    sampler=dict(shuffle=True, type='InfiniteSampler'))
+train_pipeline = [
+    dict(type='LoadImageFromFile'),
+    dict(type='LoadAnnotations'),
+    dict(keep_ratio=False, scale=(
+        384,
+        384,
+    ), type='Resize'),
+    dict(cat_max_ratio=0.75, crop_size=(
+        384,
+        384,
+    ), type='RandomCrop'),
+    dict(prob=0.5, type='RandomFlip'),
+    dict(type='PhotoMetricDistortion'),
+    dict(type='PackSegInputs'),
+]
+val_cfg = dict(type='ValLoop')
+val_dataloader = dict(
+    batch_size=4,
+    dataset=dict(
+        data_prefix=dict(img_path='img_dir/val', seg_map_path='ann_dir/val'),
+        data_root='/home/ek2025/Projects/LandCover/trainingdata/LC_set1',
+        img_suffix='.png',
+        metainfo=dict(
+            classes=(
+                'background',
+                'building',
+                'road',
+                'parking',
+                'tree',
+                'forest',
+                'cultivated land',
+                'grass',
+                'water',
+                'barren',
+                'others',
+            ),
+            palette=[
+                [
+                    0,
+                    0,
+                    0,
+                ],
+                [
+                    255,
+                    0,
+                    0,
+                ],
+                [
+                    133,
+                    133,
+                    133,
+                ],
+                [
+                    255,
+                    0,
+                    192,
+                ],
+                [
+                    0,
+                    180,
+                    0,
+                ],
+                [
+                    34,
+                    139,
+                    34,
+                ],
+                [
+                    255,
+                    193,
+                    37,
+                ],
+                [
+                    128,
+                    236,
+                    104,
+                ],
+                [
+                    0,
+                    0,
+                    255,
+                ],
+                [
+                    128,
+                    0,
+                    0,
+                ],
+                [
+                    255,
+                    255,
+                    255,
+                ],
+            ]),
+        pipeline=[
+            dict(type='LoadImageFromFile'),
+            dict(keep_ratio=False, scale=(
+                384,
+                384,
+            ), type='Resize'),
+            dict(type='LoadAnnotations'),
+            dict(type='PackSegInputs'),
+        ],
+        seg_map_suffix='.png',
+        type='BaseSegDataset'),
+    num_workers=4,
+    persistent_workers=True,
+    sampler=dict(shuffle=False, type='DefaultSampler'))
+val_evaluator = dict(
+    classwise=True,
+    iou_metrics=[
+        'mIoU',
+        'mDice',
+    ],
+    prefix='val',
+    type='IoUMetric')
+vis_backends = [
+    dict(type='LocalVisBackend'),
+    dict(type='TensorboardVisBackend'),
+]
+visualizer = dict(
+    name='visualizer',
+    type='SegLocalVisualizer',
+    vis_backends=[
+        dict(type='LocalVisBackend'),
+        dict(type='TensorboardVisBackend'),
+    ])
+work_dir = '/home/ek2025/Projects/LandCover/model'
